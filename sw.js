@@ -1,4 +1,4 @@
-const CACHE_NAME = 'deutschmemo-v2';
+const CACHE_NAME = 'deutschmemo-v3';
 const ASSETS = [
   './',
   './index.html',

@@ -48,6 +48,9 @@
             <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
           </svg>
         </button>
+        <button class="icon-btn" id="open-settings-btn" title="Settings" aria-label="Settings" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
     </header>
 
@@ -183,6 +186,53 @@
         </div>
       </section>
 
+      <!-- FAST MEMORY BOOST VIEW -->
+      <section class="view" id="view-boost" aria-label="Fast Memory Boost">
+        <!-- Hands-Free Audio Loop Trainer -->
+        <div class="card audio-loop-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">🎧 HANDS-FREE EAR TRAINING</span>
+              <h3 style="margin-top:3px">Audio Recall Loop</h3>
+            </div>
+            <select id="audio-loop-scope" class="ios-select">
+              <option value="batch2">New 6 Words</option>
+              <option value="new">Unlearned</option>
+              <option value="weak">Weak Words</option>
+              <option value="all">All 46 Words</option>
+            </select>
+          </div>
+          <p class="muted-text" style="margin:0 0 12px;line-height:1.45">
+            Speaks German → pauses 1.8s so your brain recalls the Arabic → reveals answer &amp; speaks example automatically. Great with AirPods!
+          </p>
+          <div class="audio-stage" id="audio-stage">
+            <div class="audio-stage-status" id="audio-stage-status">Ready to listen</div>
+            <div class="audio-stage-de" id="audio-stage-de">Press Play to start</div>
+            <div class="audio-stage-ar rtl" id="audio-stage-ar"></div>
+            <div class="audio-stage-ex" id="audio-stage-ex"></div>
+          </div>
+          <div class="audio-loop-controls">
+            <button class="primary-btn flex-1" id="audio-play-btn" type="button">▶ Play Loop</button>
+            <button class="secondary-btn" id="audio-skip-btn" type="button">Skip →</button>
+            <button class="ghost-btn" id="audio-repeat-btn" type="button" title="Say German twice">1×</button>
+          </div>
+        </div>
+
+        <!-- Brain Families (Group Learning) -->
+        <div class="section-header">
+          <h3>🧠 7 Brain Families</h3>
+          <span class="muted-text">1 rule unlocks 5–10 verbs</span>
+        </div>
+        <div class="families-list" id="families-list"></div>
+
+        <!-- Confusing Twins -->
+        <div class="section-header">
+          <h3>⚡ Don't Mix These Up!</h3>
+          <span class="muted-text">Side-by-side contrasts</span>
+        </div>
+        <div class="twins-list" id="twins-list"></div>
+      </section>
+
       <!-- STUDY VIEW -->
       <section class="view" id="view-study" aria-label="Study Session">
         <!-- Mode Switcher Pills -->
@@ -229,7 +279,14 @@
               <div class="memo-body">
                 <div class="eyebrow" id="lm-eyebrow">STEP 1 • MEMORIZE THIS VERB</div>
                 <div class="memo-german" id="lm-german">sich berufen auf</div>
-                <div class="memo-arabic rtl" id="lm-arabic">يستند إلى / يستشهد بـ</div>
+                <div class="memo-arabic-wrap">
+                  <div class="memo-arabic rtl" id="lm-arabic">يستند إلى / يستشهد بـ</div>
+                  <button class="peek-btn" id="lm-peek-btn" type="button">👁️ Hide Arabic to test</button>
+                </div>
+                <div class="root-box rtl hidden" id="lm-root-box">
+                  <span>🧩</span>
+                  <span id="lm-root-text"></span>
+                </div>
                 <div class="example-box">
                   <div class="drill-ex-row">
                     <div class="ex-de" id="lm-ex-de"></div>
@@ -584,6 +641,10 @@
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
         <span>Home</span>
       </button>
+      <button class="tab-item" data-tab="boost" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>Fast Hack</span>
+      </button>
       <button class="tab-item" data-tab="study" type="button">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         <span>Study</span>
@@ -592,10 +653,6 @@
       <button class="tab-item" data-tab="words" type="button">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         <span>Words</span>
-      </button>
-      <button class="tab-item" data-tab="settings" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Settings</span>
       </button>
     </nav>
   </div>

@@ -32,6 +32,15 @@
   let learnIdx = 0;
   let learnSubQueue = [];
   let learnAnswered = false;
+  let learnCustomList = null; // used when launching a specific Brain Family
+  let memoArabicHidden = false;
+
+  // Hands-Free Audio Loop state
+  let audioLoopActive = false;
+  let audioLoopQueue = [];
+  let audioLoopIdx = 0;
+  let audioLoopRepeatTwice = false;
+  let audioLoopTimer = null;
 
   // Prep drill state
   let prepStreak = 0;
@@ -325,7 +334,9 @@
     document.querySelector(`.tab-item[data-tab="${tabName}"]`)?.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'instant' });
 
+    if (tabName !== 'boost') stopAudioLoop();
     if (tabName === 'home') renderHome();
+    if (tabName === 'boost') renderBoostView();
     if (tabName === 'words') renderWordBank();
     if (tabName === 'settings') renderSettings();
     if (tabName === 'study') {
@@ -471,10 +482,11 @@
     return shuffle(words);
   }
 
-  function startStudySession(mode = studyMode, scope = studyScope, forcedWordId = null) {
+  function startStudySession(mode = studyMode, scope = studyScope, forcedWordId = null, customWordList = null) {
     studyMode = mode;
     studyScope = scope;
-    sessionQueue = buildQueue(scope, forcedWordId);
+    learnCustomList = Array.isArray(customWordList) && customWordList.length ? customWordList : null;
+    sessionQueue = learnCustomList ? [...learnCustomList] : buildQueue(scope, forcedWordId);
     sessionIndex = 0;
     sessionReviewed = 0;
     prepStreak = 0;
@@ -483,7 +495,7 @@
 
     // Update UI tabs & pills
     document.querySelectorAll('.mode-tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
-    document.querySelectorAll('.scope-pill').forEach((p) => p.classList.toggle('active', p.dataset.scope === scope));
+    document.querySelectorAll('.scope-pill').forEach((p) => p.classList.toggle('active', !learnCustomList && p.dataset.scope === scope));
     document.querySelectorAll('.study-pane').forEach((pane) => pane.classList.remove('active'));
     $('session-done-card').classList.add('hidden');
     $(`pane-${mode}`).classList.add('active');
@@ -499,7 +511,7 @@
 
   // MODE 0: GUIDED LEARN -> MEMORIZE -> PREP CHECK -> QUIZ
   function startLearnSession() {
-    const cap = studyScope === 'batch2' ? 6 : 5;
+    const cap = learnCustomList ? learnCustomList.length : (studyScope === 'batch2' ? 6 : 5);
     learnSet = sessionQueue.slice(0, cap);
     if (!learnSet.length) learnSet = shuffle(getAllWords()).slice(0, 5);
     learnStage = 'memo';
@@ -554,6 +566,18 @@
 
     $('lm-german').innerHTML = formatGermanHTML(w);
     $('lm-arabic').textContent = w.arabic;
+    memoArabicHidden = false;
+    $('lm-arabic').classList.remove('blurred');
+    $('lm-peek-btn').textContent = '👁️ Hide Arabic to test';
+
+    const rootHook = (typeof WORD_ROOTS !== 'undefined' && WORD_ROOTS[w.id]) || '';
+    if (rootHook) {
+      $('lm-root-box').classList.remove('hidden');
+      $('lm-root-text').textContent = rootHook;
+    } else {
+      $('lm-root-box').classList.add('hidden');
+    }
+
     $('lm-ex-de').textContent = w.exampleDe || w.german;
     $('lm-ex-ar').textContent = w.exampleAr || '';
 
@@ -1282,11 +1306,258 @@
     }, { passive: true });
   }
 
+  // FAST MEMORY BOOST VIEW (Brain Families + Confusing Twins + Hands-Free Audio Loop)
+  function renderBoostView() {
+    const words = getAllWords();
+    const byId = Object.fromEntries(words.map((w) => [w.id, w]));
+
+    // 1. Render 7 Brain Families
+    if (typeof MEMORY_FAMILIES !== 'undefined') {
+      $('families-list').innerHTML = MEMORY_FAMILIES.map((fam) => {
+        const famWords = fam.wordIds.map((id) => byId[id]).filter(Boolean);
+        const learnedCount = famWords.filter((w) => getWordStatus(w.id) !== 'new').length;
+        const meta = getPrepMeta(fam.prep);
+        return `
+          <div class="family-card">
+            <div class="family-top">
+              <div class="family-title-wrap">
+                <div class="family-emoji">${fam.emoji}</div>
+                <div>
+                  <h4>${escapeHtml(fam.title)}</h4>
+                  <div class="family-hook">${escapeHtml(fam.hook)}</div>
+                </div>
+              </div>
+              <span class="prep-pill" style="color:${meta.color};background:${meta.bg}">${learnedCount}/${famWords.length}</span>
+            </div>
+            <div class="family-rule-ar rtl">${escapeHtml(fam.ruleAr)}</div>
+            <div class="family-words-pills">
+              ${famWords.map((w) => {
+                const isLearned = getWordStatus(w.id) !== 'new';
+                return `<button class="family-word-pill ${isLearned ? 'learned-pill' : ''}" data-speak-word="${escapeHtml(w.german)}" type="button">🔊 ${escapeHtml(w.german)}</button>`;
+              }).join('')}
+            </div>
+            <button class="primary-btn full-w" data-learn-family="${escapeHtml(fam.id)}" type="button">
+              Memorize &amp; Quiz This Family (${famWords.length}) →
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 2. Render Confusing Twins
+    if (typeof CONFUSING_TWINS !== 'undefined') {
+      $('twins-list').innerHTML = CONFUSING_TWINS.map((tw) => {
+        const left = byId[tw.leftId];
+        const right = byId[tw.rightId];
+        if (!left || !right) return '';
+        return `
+          <div class="twin-card">
+            <div class="twin-title">${escapeHtml(tw.title)}</div>
+            <div class="twin-grid">
+              <div class="twin-side" data-speak-word="${escapeHtml(left.german)}">
+                <span class="twin-tag rtl">${escapeHtml(tw.leftTag)}</span>
+                <div class="twin-de">${formatGermanHTML(left)}</div>
+                <div class="twin-ar rtl">${escapeHtml(left.arabic)}</div>
+              </div>
+              <div class="twin-side" data-speak-word="${escapeHtml(right.german)}">
+                <span class="twin-tag rtl">${escapeHtml(tw.rightTag)}</span>
+                <div class="twin-de">${formatGermanHTML(right)}</div>
+                <div class="twin-ar rtl">${escapeHtml(right.arabic)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // Hands-Free Audio Recall Loop
+  function getAudioLoopWords() {
+    const words = getAllWords();
+    const scope = $('audio-loop-scope')?.value || 'batch2';
+    if (scope === 'batch2') return words.filter((w) => w.batch === 2);
+    if (scope === 'new') {
+      const fresh = words.filter((w) => getWordStatus(w.id) === 'new');
+      return fresh.length ? fresh : words;
+    }
+    if (scope === 'weak') {
+      const weak = words.filter((w) => isWeakWord(w.id));
+      return weak.length ? weak : words;
+    }
+    return words;
+  }
+
+  function speakGermanAsync(text) {
+    return new Promise((resolve) => {
+      if (!('speechSynthesis' in window) || !text) {
+        setTimeout(resolve, 700);
+        return;
+      }
+      let settled = false;
+      const done = () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(fallback);
+          resolve();
+        }
+      };
+      const fallback = setTimeout(done, Math.max(2200, text.length * 110));
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'de-DE';
+        if (!germanVoice) germanVoice = pickGermanVoice();
+        if (germanVoice) utter.voice = germanVoice;
+        utter.rate = state.settings.slowSpeech ? 0.72 : 0.92;
+        utter.onend = done;
+        utter.onerror = done;
+        window.speechSynthesis.speak(utter);
+      } catch {
+        done();
+      }
+    });
+  }
+
+  function waitAudio(ms) {
+    return new Promise((resolve) => {
+      audioLoopTimer = setTimeout(resolve, ms);
+    });
+  }
+
+  function stopAudioLoop() {
+    audioLoopActive = false;
+    clearTimeout(audioLoopTimer);
+    audioLoopTimer = null;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    const playBtn = $('audio-play-btn');
+    if (playBtn) playBtn.textContent = '▶ Play Loop';
+    const st = $('audio-stage-status');
+    if (st && st.textContent.startsWith('Playing')) st.textContent = 'Paused';
+  }
+
+  async function runAudioLoop() {
+    while (audioLoopActive && audioLoopQueue.length) {
+      const w = audioLoopQueue[audioLoopIdx % audioLoopQueue.length];
+      $('audio-stage-status').textContent = `Playing ${(audioLoopIdx % audioLoopQueue.length) + 1} / ${audioLoopQueue.length} • Recall the Arabic!`;
+      $('audio-stage-de').innerHTML = formatGermanHTML(w);
+      $('audio-stage-ar').textContent = '• • •';
+      $('audio-stage-ex').textContent = '';
+
+      await speakGermanAsync(w.german);
+      if (!audioLoopActive) return;
+
+      if (audioLoopRepeatTwice) {
+        await waitAudio(500);
+        if (!audioLoopActive) return;
+        await speakGermanAsync(w.german);
+        if (!audioLoopActive) return;
+      }
+
+      // Pause 1.8s so brain actively recalls Arabic meaning before reveal
+      await waitAudio(1800);
+      if (!audioLoopActive) return;
+
+      $('audio-stage-status').textContent = `Playing ${(audioLoopIdx % audioLoopQueue.length) + 1} / ${audioLoopQueue.length} • Answer & Example`;
+      $('audio-stage-ar').textContent = w.arabic;
+      $('audio-stage-ex').textContent = w.exampleDe || '';
+
+      if (w.exampleDe) {
+        await speakGermanAsync(w.exampleDe);
+        if (!audioLoopActive) return;
+      }
+
+      await waitAudio(1600);
+      if (!audioLoopActive) return;
+
+      audioLoopIdx = (audioLoopIdx + 1) % audioLoopQueue.length;
+    }
+  }
+
+  function startAudioLoop() {
+    audioLoopQueue = getAudioLoopWords();
+    if (!audioLoopQueue.length) {
+      showToast('No words in this selection.');
+      return;
+    }
+    audioLoopIdx = 0;
+    audioLoopActive = true;
+    $('audio-play-btn').textContent = '⏸ Pause Loop';
+    runAudioLoop();
+  }
+
   // EVENT WIRING
   function bindEvents() {
-    // Bottom tabs
+    // Bottom tabs & Header Settings gear
     document.querySelectorAll('.tab-item').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    $('open-settings-btn')?.addEventListener('click', () => switchTab('settings'));
+
+    // Fast Hack (Boost view) controls
+    $('audio-play-btn')?.addEventListener('click', () => {
+      if (audioLoopActive) stopAudioLoop();
+      else startAudioLoop();
+    });
+    $('audio-skip-btn')?.addEventListener('click', () => {
+      if (!audioLoopQueue.length) audioLoopQueue = getAudioLoopWords();
+      audioLoopIdx = (audioLoopIdx + 1) % Math.max(1, audioLoopQueue.length);
+      if (audioLoopActive) {
+        stopAudioLoop();
+        audioLoopActive = true;
+        $('audio-play-btn').textContent = '⏸ Pause Loop';
+        runAudioLoop();
+      } else {
+        const w = audioLoopQueue[audioLoopIdx];
+        if (w) {
+          $('audio-stage-de').innerHTML = formatGermanHTML(w);
+          $('audio-stage-ar').textContent = w.arabic;
+          $('audio-stage-ex').textContent = w.exampleDe || '';
+          speakGerman(w.german);
+        }
+      }
+    });
+    $('audio-repeat-btn')?.addEventListener('click', () => {
+      audioLoopRepeatTwice = !audioLoopRepeatTwice;
+      $('audio-repeat-btn').textContent = audioLoopRepeatTwice ? '2×' : '1×';
+      showToast(audioLoopRepeatTwice ? 'Will say each German verb twice' : 'Normal 1× repeat');
+    });
+    $('audio-loop-scope')?.addEventListener('change', () => {
+      if (audioLoopActive) {
+        stopAudioLoop();
+        startAudioLoop();
+      }
+    });
+
+    $('families-list')?.addEventListener('click', (e) => {
+      const speakBtn = e.target.closest('[data-speak-word]');
+      if (speakBtn) {
+        speakGerman(speakBtn.dataset.speakWord);
+        return;
+      }
+      const famBtn = e.target.closest('[data-learn-family]');
+      if (famBtn && typeof MEMORY_FAMILIES !== 'undefined') {
+        const fam = MEMORY_FAMILIES.find((f) => f.id === famBtn.dataset.learnFamily);
+        if (!fam) return;
+        const byId = Object.fromEntries(getAllWords().map((w) => [w.id, w]));
+        const famWords = fam.wordIds.map((id) => byId[id]).filter(Boolean);
+        switchTab('study');
+        startStudySession('learn', 'all', null, famWords);
+        showToast(`${fam.emoji} ${fam.title} — Memorize then Quiz!`);
+      }
+    });
+
+    $('twins-list')?.addEventListener('click', (e) => {
+      const side = e.target.closest('[data-speak-word]');
+      if (side) speakGerman(side.dataset.speakWord);
+    });
+
+    // Peek hide/show Arabic on Step 1 Memorize card
+    $('lm-peek-btn')?.addEventListener('click', () => {
+      memoArabicHidden = !memoArabicHidden;
+      $('lm-arabic').classList.toggle('blurred', memoArabicHidden);
+      $('lm-peek-btn').textContent = memoArabicHidden ? '👁️ Show Arabic' : '👁️ Hide Arabic to test';
     });
 
     // Home actions

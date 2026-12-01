@@ -527,3 +527,144 @@ const DEFAULT_WORDS = [
     tip: 'دائماً تأتي مع an عند توجيه خطاب أو دورة أو إعلان لجمهور معين.'
   }
 ];
+
+// Brain Families: Group verbs by shared meaning + preposition so 1 rule unlocks 5-10 verbs at once
+const MEMORY_FAMILIES = [
+  {
+    id: 'fam_auf_future',
+    emoji: '🎯',
+    prep: 'auf',
+    title: 'Future, Focus & Aim',
+    ruleAr: 'كل ما يتعلق بالمستقبل، التركيز، الانتباه، أو الهدف يأخذ auf',
+    hook: 'Look ahead / point at a target → auf',
+    wordIds: ['w1', 'w8', 'w19', 'w14', 'w15', 'w27', 'w39', 'w40']
+  },
+  {
+    id: 'fam_auf_rely',
+    emoji: '🔗',
+    prep: 'auf',
+    title: 'Rely, Refer & Limit',
+    ruleAr: 'الاعتماد على شيء، الاستناد إليه، الإشارة إليه، أو الاقتصار عليه → auf',
+    hook: 'Lean, refer, or stand ON something → auf',
+    wordIds: ['w29', 'w25', 'w41', 'w26', 'w28', 'w45', 'w38', 'w20', 'w30', 'w31']
+  },
+  {
+    id: 'fam_ueber_feel',
+    emoji: '😤',
+    prep: 'über',
+    title: 'Feelings About Events',
+    ruleAr: 'المشاعر تجاه شيء حدث (فرح، انزعاج، شكوى، تعجب) كلها تأخذ über',
+    hook: 'Emotions ABOUT what happened → über',
+    wordIds: ['w2', 'w16', 'w17', 'w34']
+  },
+  {
+    id: 'fam_ueber_talk',
+    emoji: '💬',
+    prep: 'über',
+    title: 'Talk, Think & Know About',
+    ruleAr: 'الحديث، النقاش، التفكير العميق، الاستعلام، أو امتلاك خبرة حول موضوع → über',
+    hook: 'Speaking or thinking ABOUT a topic → über',
+    wordIds: ['w3', 'w36', 'w35', 'w32', 'w23', 'w33']
+  },
+  {
+    id: 'fam_fuer_gegen',
+    emoji: '⚖️',
+    prep: 'für',
+    title: 'For vs. Against (Opposites)',
+    ruleAr: 'التأييد، الشكر، الاهتمام، الملاءمة = für • المعارضة والرفض = gegen',
+    hook: 'Support / suitable = für  ↔  Oppose = gegen',
+    wordIds: ['w9', 'w10', 'w21', 'w22', 'w43', 'w44', 'w4', 'w24', 'w37', 'w42']
+  },
+  {
+    id: 'fam_um_care',
+    emoji: '🤝',
+    prep: 'um',
+    title: 'Care, Ask & Apply',
+    ruleAr: '3 أفعال ذهبية فقط مع um: الاعتناء، الطلب، والتقدم لوظيفة',
+    hook: 'Only 3 verbs with um — memorize them as 1 trio!',
+    wordIds: ['w5', 'w6', 'w18']
+  },
+  {
+    id: 'fam_an_in',
+    emoji: '❤️',
+    prep: 'an',
+    title: 'Mind, Habit & Love',
+    ruleAr: 'الذاكرة، العادة، الإيمان، والتوجيه لجمهور = an • الوقوع في الحب = in',
+    hook: 'Memory, habit, belief, address = an  •  Love = in',
+    wordIds: ['w7', 'w12', 'w13', 'w46', 'w11']
+  }
+];
+
+// Side-by-Side Confusing Twins: Learn contrasts once and never mix them up again
+const CONFUSING_TWINS = [
+  {
+    title: 'sich freuen: Future vs. Now',
+    leftId: 'w1',
+    leftTag: 'المستقبل (قادم)',
+    rightId: 'w2',
+    rightTag: 'الحاضر / الماضي'
+  },
+  {
+    title: 'sich richten: To vs. Against',
+    leftId: 'w46',
+    leftTag: 'موجّه لجمهور',
+    rightId: 'w44',
+    rightTag: 'موجّه ضد'
+  },
+  {
+    title: 'sich entscheiden: For vs. Against',
+    leftId: 'w9',
+    leftTag: 'يختار لصالح',
+    rightId: 'w10',
+    rightTag: 'يرفض / ضد'
+  },
+  {
+    title: 'sich aussprechen: Support vs. Oppose',
+    leftId: 'w21',
+    leftTag: 'يؤيد',
+    rightId: 'w22',
+    rightTag: 'يعارض'
+  },
+  {
+    title: 'Refer vs. Cite officially',
+    leftId: 'w25',
+    leftTag: 'يتعلق بـ / يشير',
+    rightId: 'w41',
+    rightTag: 'يستند إلى / يحتجّ بـ'
+  }
+];
+
+// Word-Root / Visual Memory Breakdown (helps connect German parts -> Arabic meaning instantly)
+const WORD_ROOTS = {
+  w1: 'freuen (يفرح) + auf (نحو المستقبل) = يفرح بقدوم',
+  w2: 'freuen (يفرح) + über (بسبب ما حدث) = يفرح بـ',
+  w5: 'Kummer (همّ/انشغال) → kümmern um = يهتم بشؤون / يعتني',
+  w8: 'vor (قبل) + bereit (جاهز) = يجهّز نفسه مسبقاً (يستعد)',
+  w9: 'scheiden (يفصل/يختار) + für (لصالح) = يقرر لصالح',
+  w11: 'ver + Liebe (حب) + in = يقع في الحب',
+  w12: 'Gewohnheit (عادة) → gewöhnen an = يعتاد على',
+  w15: 'auf + passen = يراقب وينتبه (نفس حرف الجر auf!)',
+  w16: 'Ärger (غضب/إزعاج) → ärgern über = ينزعج من',
+  w17: 'schwer (ثقيل) → beschweren = يشتكي مما يثقل عليه',
+  w18: 'Werbung (إعلان/ترويج) → bewerben um = يروّج لنفسه لوظيفة (يتقدم بطلب)',
+  w21: 'aus (للخارج) + sprechen (يتكلم) + für = يعبّر عن تأييده',
+  w24: 'danke (شكراً) → bedanken für = يشكر على',
+  w25: 'ziehen (يسحب/يربط) → beziehen auf = يربط كلامه بـ (يشير إلى)',
+  w26: 'hin (إلى هناك) + weisen (يشير) = يوجّه الانتباه إلى',
+  w29: 'verlassen auf = تترك نفسك بثقة على شخص (تعتمد عليه)',
+  w30: 'Schranke (حاجز/حدّ) → beschränken auf = يحدّ نفسه بـ (يقتصر على)',
+  w31: 'einig (متحد/متفق) → einigen auf = يتفق على',
+  w34: 'Wunder (أعجوبة) → wundern über = يتعجب من',
+  w35: 'nach (بعد/بعمق) + denken (يفكر) = يتأمل ويفكر في',
+  w37: 'Schuld (ذنب) → entschuldigen = يزيل الذنب (يعتذر عن)',
+  w38: 'zurück (للخلف) + greifen (يمسك بيده) = يمد يده للخلف ليستعين بـ',
+  w39: 'ab + Ziel (هدف) + auf = يصوّب نحو هدف (يهدف إلى)',
+  w40: 'hinaus (للخارج) + laufen (يمشي) = يمشي الطريق حتى ينتهي إلى (يؤدي إلى)',
+  w41: 'be + rufen (ينادي/يستدعي) = يستدعي القانون كشاهد (يستند إلى)',
+  w42: 'eigen (خاص/ملائم) → eignen für = يلائم / يصلح لـ',
+  w43: 'Plädoyer (مرافعة قانونية) → plädieren für = يترافع لصالح / يدعو إلى',
+  w44: 'richten (يوجّه) + gegen (ضد) = يتوجه ضد',
+  w45: 'zurück (للخلف) + führen (يقود) = يرجع سببه إلى (يُعزى إلى)',
+  w46: 'richten (يوجّه) + an (إلى) = يتوجه بالخطاب إلى'
+};
+
