@@ -18,13 +18,20 @@
 
   let state = loadState();
   let activeTab = 'home';
-  let studyMode = 'flashcards';
-  let studyScope = 'due'; // 'due' | 'weak' | 'all'
+  let studyMode = 'learn';
+  let studyScope = 'due'; // 'due' | 'batch2' | 'weak' | 'all'
   let sessionQueue = [];
   let sessionIndex = 0;
   let sessionReviewed = 0;
   let cardFlipped = false;
   let currentCardDirection = 'de-ar';
+
+  // Guided Learn -> Memorize -> Quiz state
+  let learnSet = [];
+  let learnStage = 'memo'; // 'memo' | 'prep' | 'quiz' | 'done'
+  let learnIdx = 0;
+  let learnSubQueue = [];
+  let learnAnswered = false;
 
   // Prep drill state
   let prepStreak = 0;
@@ -384,6 +391,22 @@
     $('count-learning').textContent = learning;
     $('count-new').textContent = fresh;
 
+    // Hero CTA adapts: Guided Learn when new words exist
+    const ctaLabel = $('hero-cta-label');
+    if (ctaLabel) {
+      ctaLabel.textContent = fresh > 0 ? 'Memorize & Quiz (5 Words)' : 'Start Smart Review';
+    }
+
+    // New Batch 2 banner status
+    const batch2Words = words.filter((w) => w.batch === 2);
+    const batch2Learned = batch2Words.filter((w) => getWordStatus(w.id) !== 'new').length;
+    const batchSub = $('new-batch-sub');
+    if (batchSub) {
+      batchSub.textContent = batch2Learned === 0
+        ? 'Memorize your 6 new verbs first → then instant quiz'
+        : `${batch2Learned} / ${batch2Words.length} memorized • Tap to learn & quiz`;
+    }
+
     // Weak banner
     const weakBtn = $('weak-words-btn');
     if (weakCount > 0) {
@@ -419,6 +442,11 @@
       return target ? [target, ...rest] : shuffle(words).slice(0, 10);
     }
 
+    if (scope === 'batch2') {
+      const b2 = words.filter((w) => w.batch === 2);
+      if (b2.length) return b2;
+    }
+
     if (scope === 'weak') {
       const weak = words.filter((w) => isWeakWord(w.id));
       if (weak.length) return shuffle(weak);
@@ -427,8 +455,14 @@
     }
 
     if (scope === 'due') {
-      const dueLearning = words.filter((w) => getWordStatus(w.id) !== 'new' && isDue(w.id));
       const fresh = words.filter((w) => getWordStatus(w.id) === 'new');
+      const dueLearning = words.filter((w) => getWordStatus(w.id) !== 'new' && isDue(w.id));
+      if (studyMode === 'learn') {
+        // In Guided Learn, prioritize unlearned words (newest batch or sequentially) in bite-sized 5-word sets
+        if (fresh.length) return fresh.slice(0, 5);
+        if (dueLearning.length) return shuffle(dueLearning).slice(0, 5);
+        return shuffle(words).slice(0, 5);
+      }
       const queue = [...shuffle(dueLearning), ...fresh.slice(0, 10)];
       if (queue.length) return queue.slice(0, 15);
       return shuffle(words).slice(0, 12);
@@ -456,10 +490,217 @@
 
     stopMatchTimer();
 
-    if (mode === 'flashcards') renderFlashcard();
+    if (mode === 'learn') startLearnSession();
+    else if (mode === 'flashcards') renderFlashcard();
     else if (mode === 'prep') renderPrepQuestion();
     else if (mode === 'quiz') renderQuizQuestion();
     else if (mode === 'match') startMatchRound();
+  }
+
+  // MODE 0: GUIDED LEARN -> MEMORIZE -> PREP CHECK -> QUIZ
+  function startLearnSession() {
+    const cap = studyScope === 'batch2' ? 6 : 5;
+    learnSet = sessionQueue.slice(0, cap);
+    if (!learnSet.length) learnSet = shuffle(getAllWords()).slice(0, 5);
+    learnStage = 'memo';
+    learnIdx = 0;
+    learnSubQueue = [...learnSet];
+    learnAnswered = false;
+    renderLearnStage();
+  }
+
+  function updateLearnStepper(stepNum) {
+    [1, 2, 3].forEach((n) => {
+      const el = $(`lstep-${n}`);
+      if (!el) return;
+      el.classList.remove('active', 'done');
+      if (n < stepNum) el.classList.add('done');
+      else if (n === stepNum) el.classList.add('active');
+    });
+  }
+
+  function renderLearnStage() {
+    ['memo', 'prep', 'quiz', 'done'].forEach((st) => {
+      $(`learn-stage-${st}`)?.classList.toggle('hidden', st !== learnStage);
+    });
+
+    if (learnStage === 'memo') {
+      updateLearnStepper(1);
+      renderLearnMemoCard();
+    } else if (learnStage === 'prep') {
+      updateLearnStepper(2);
+      renderLearnPrepQuestion();
+    } else if (learnStage === 'quiz') {
+      updateLearnStepper(3);
+      renderLearnQuizQuestion();
+    } else {
+      updateLearnStepper(4);
+      renderLearnDone();
+    }
+  }
+
+  function renderLearnMemoCard() {
+    const w = learnSet[learnIdx];
+    if (!w) return;
+    const meta = getPrepMeta(w.prep);
+
+    $('study-counter').textContent = `Step 1 • ${learnIdx + 1} / ${learnSet.length}`;
+    $('lm-eyebrow').textContent = `WORD ${learnIdx + 1} OF ${learnSet.length} • MEMORIZE & LISTEN`;
+
+    const pill = $('lm-prep-pill');
+    pill.textContent = `${w.prep || 'Verb'} + ${(w.gramCase || 'Akk').slice(0, 3)}`;
+    pill.style.color = meta.color;
+    pill.style.background = meta.bg;
+
+    $('lm-german').innerHTML = formatGermanHTML(w);
+    $('lm-arabic').textContent = w.arabic;
+    $('lm-ex-de').textContent = w.exampleDe || w.german;
+    $('lm-ex-ar').textContent = w.exampleAr || '';
+
+    if (w.tip) {
+      $('lm-tip-box').classList.remove('hidden');
+      $('lm-tip-text').textContent = w.tip;
+    } else {
+      $('lm-tip-box').classList.add('hidden');
+    }
+
+    $('lm-prev-btn').disabled = learnIdx === 0;
+    $('lm-prev-btn').style.opacity = learnIdx === 0 ? '0.4' : '1';
+    $('lm-next-btn').textContent = learnIdx === learnSet.length - 1
+      ? 'Start Preposition Check →'
+      : 'Got it! Next →';
+
+    if (state.settings.autoplay) {
+      setTimeout(() => speakGerman(w.german), 180);
+    }
+  }
+
+  function renderLearnPrepQuestion() {
+    if (learnIdx >= learnSubQueue.length) {
+      learnStage = 'quiz';
+      learnIdx = 0;
+      learnSubQueue = shuffle(learnSet);
+      renderLearnStage();
+      return;
+    }
+    const w = learnSubQueue[learnIdx];
+    learnAnswered = false;
+    $('study-counter').textContent = `Step 2 • ${learnIdx + 1} / ${learnSubQueue.length}`;
+    $('lp-progress').textContent = `${learnIdx + 1} / ${learnSubQueue.length}`;
+    $('lp-arabic').textContent = w.arabic;
+    $('lp-verb-stem').textContent = w.verb || w.german.replace(/\s+\S+$/, '');
+
+    const blank = $('lp-blank');
+    blank.textContent = '___';
+    blank.className = 'blank-slot';
+    $('lp-feedback').classList.add('hidden');
+    $('lp-next-btn').classList.add('hidden');
+
+    const allPreps = Array.from(new Set(getAllWords().map((x) => x.prep).filter(Boolean)));
+    const distractors = shuffle(allPreps.filter((p) => p !== w.prep)).slice(0, 3);
+    const options = shuffle([w.prep || 'auf', ...distractors]);
+
+    $('lp-options').innerHTML = options.map((opt) =>
+      `<button class="prep-opt-btn" data-lp-choice="${escapeHtml(opt)}" type="button">${escapeHtml(opt)}</button>`
+    ).join('');
+  }
+
+  function handleLearnPrepAnswer(choice, btnEl) {
+    if (learnAnswered) return;
+    learnAnswered = true;
+    const w = learnSubQueue[learnIdx];
+    const isRight = choice === w.prep;
+
+    const blank = $('lp-blank');
+    blank.textContent = w.prep;
+    blank.classList.add(isRight ? 'filled-ok' : 'filled-bad');
+
+    $('lp-options').querySelectorAll('.prep-opt-btn').forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.lpChoice === w.prep) b.classList.add('opt-correct');
+      else if (b === btnEl && !isRight) b.classList.add('opt-wrong');
+    });
+
+    if (!isRight) {
+      // Loop missed word back so you lock it in before advancing!
+      learnSubQueue.push(w);
+      showToast('No worries — we will retry this one!');
+    }
+    applyQuickResult(w.id, isRight);
+
+    $('lp-ex-de').textContent = w.exampleDe || w.german;
+    $('lp-ex-ar').textContent = w.exampleAr || '';
+    $('lp-tip').textContent = w.tip ? `💡 ${w.tip}` : '';
+    $('lp-feedback').classList.remove('hidden');
+    $('lp-next-btn').textContent = learnIdx === learnSubQueue.length - 1
+      ? 'Start Final Quiz →'
+      : 'Next →';
+    $('lp-next-btn').classList.remove('hidden');
+
+    if (state.settings.autoplay) speakGerman(w.german);
+  }
+
+  function renderLearnQuizQuestion() {
+    if (learnIdx >= learnSubQueue.length) {
+      learnStage = 'done';
+      renderLearnStage();
+      return;
+    }
+    const w = learnSubQueue[learnIdx];
+    learnAnswered = false;
+    $('study-counter').textContent = `Step 3 • ${learnIdx + 1} / ${learnSubQueue.length}`;
+    $('lq-q-text').innerHTML = formatGermanHTML(w);
+    $('lq-q-sub').textContent = `Choose the Arabic meaning (+ ${w.gramCase || 'Akkusativ'})`;
+    $('lq-feedback').classList.add('hidden');
+    $('lq-next-btn').classList.add('hidden');
+
+    if (state.settings.autoplay) speakGerman(w.german);
+
+    const others = shuffle(getAllWords().filter((x) => x.id !== w.id)).slice(0, 3);
+    const options = shuffle([w, ...others]);
+
+    $('lq-options').innerHTML = options.map((opt) =>
+      `<button class="quiz-opt-btn rtl" data-lq-id="${escapeHtml(opt.id)}" type="button">${escapeHtml(opt.arabic)}</button>`
+    ).join('');
+  }
+
+  function handleLearnQuizAnswer(chosenId, btnEl) {
+    if (learnAnswered) return;
+    learnAnswered = true;
+    const w = learnSubQueue[learnIdx];
+    const isRight = chosenId === w.id;
+
+    $('lq-options').querySelectorAll('.quiz-opt-btn').forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.lqId === w.id) b.classList.add('opt-correct');
+      else if (b === btnEl && !isRight) b.classList.add('opt-wrong');
+    });
+
+    if (!isRight) {
+      learnSubQueue.push(w);
+      showToast('Retry queued so you lock it in!');
+    }
+    applyQuickResult(w.id, isRight);
+
+    $('lq-fb-de').textContent = w.exampleDe || w.german;
+    $('lq-fb-ar').textContent = w.exampleAr || '';
+    $('lq-feedback').classList.remove('hidden');
+    $('lq-next-btn').textContent = learnIdx === learnSubQueue.length - 1
+      ? 'Finish Lesson 🎉'
+      : 'Next →';
+    $('lq-next-btn').classList.remove('hidden');
+  }
+
+  function renderLearnDone() {
+    $('study-counter').textContent = 'Completed!';
+    $('ld-summary').textContent = `Awesome! You memorized and passed both checks on ${learnSet.length} German verbs.`;
+    $('ld-checklist').innerHTML = learnSet.map((w) => `
+      <div class="learned-check-row">
+        <span class="learned-check-de">✅ ${formatGermanHTML(w)}</span>
+        <span class="learned-check-ar rtl">${escapeHtml(w.arabic)}</span>
+      </div>
+    `).join('');
+    renderHome();
   }
 
   function showSessionComplete() {
@@ -1050,13 +1291,83 @@
 
     // Home actions
     $('start-smart-review').addEventListener('click', () => {
+      const hasNew = getAllWords().some((w) => getWordStatus(w.id) === 'new');
       switchTab('study');
-      startStudySession('flashcards', 'due');
+      startStudySession(hasNew ? 'learn' : 'flashcards', 'due');
+    });
+
+    $('learn-new-batch-btn')?.addEventListener('click', () => {
+      switchTab('study');
+      startStudySession('learn', 'batch2');
     });
 
     $('weak-words-btn').addEventListener('click', () => {
       switchTab('study');
-      startStudySession('flashcards', 'weak');
+      startStudySession('learn', 'weak');
+    });
+
+    // Guided Learn mode controls
+    $('lm-speak-btn').addEventListener('click', () => {
+      const w = learnSet[learnIdx];
+      if (w) speakGerman(w.german, false);
+    });
+    $('lm-slow-btn').addEventListener('click', () => {
+      const w = learnSet[learnIdx];
+      if (w) speakGerman(w.german, true);
+    });
+    $('lm-ex-speak-btn').addEventListener('click', () => {
+      const w = learnSet[learnIdx];
+      if (w) speakGerman(w.exampleDe || w.german, false);
+    });
+    $('lm-prev-btn').addEventListener('click', () => {
+      if (learnIdx > 0) {
+        learnIdx -= 1;
+        renderLearnMemoCard();
+      }
+    });
+    $('lm-next-btn').addEventListener('click', () => {
+      if (learnIdx < learnSet.length - 1) {
+        learnIdx += 1;
+        renderLearnMemoCard();
+      } else {
+        learnStage = 'prep';
+        learnIdx = 0;
+        learnSubQueue = shuffle(learnSet);
+        renderLearnStage();
+      }
+    });
+
+    $('lp-options').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-lp-choice]');
+      if (btn) handleLearnPrepAnswer(btn.dataset.lpChoice, btn);
+    });
+    $('lp-speak-btn').addEventListener('click', () => {
+      const w = learnSubQueue[learnIdx];
+      if (w) speakGerman(w.exampleDe || w.german);
+    });
+    $('lp-next-btn').addEventListener('click', () => {
+      learnIdx += 1;
+      renderLearnPrepQuestion();
+    });
+
+    $('lq-options').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-lq-id]');
+      if (btn) handleLearnQuizAnswer(btn.dataset.lqId, btn);
+    });
+    $('lq-speak-btn').addEventListener('click', () => {
+      const w = learnSubQueue[learnIdx];
+      if (w) speakGerman(w.german);
+    });
+    $('lq-next-btn').addEventListener('click', () => {
+      learnIdx += 1;
+      renderLearnQuizQuestion();
+    });
+
+    $('ld-next-set-btn').addEventListener('click', () => {
+      startStudySession('learn', 'due');
+    });
+    $('ld-big-quiz-btn').addEventListener('click', () => {
+      startStudySession('quiz', 'all');
     });
 
     document.querySelectorAll('[data-launch-mode]').forEach((btn) => {

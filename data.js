@@ -452,5 +452,78 @@ const DEFAULT_WORDS = [
     exampleDe: 'Alles läuft auf einen Kompromiss hinaus.',
     exampleAr: 'كل شيء يؤدي في النهاية إلى حل وسط.',
     tip: 'فعل منفصل (hinaus|laufen): تخيل طريقاً ينتهي إلى نتيجة (auf).'
+  },
+  // Batch 2: Newly added verbs (+ Akkusativ)
+  {
+    id: 'w41',
+    batch: 2,
+    verb: 'sich berufen',
+    prep: 'auf',
+    german: 'sich berufen auf',
+    arabic: 'يستند إلى / يستشهد بـ / يحتجّ بـ',
+    gramCase: 'Akkusativ',
+    exampleDe: 'Er beruft sich auf das neue Gesetz.',
+    exampleAr: 'هو يستند إلى القانون الجديد.',
+    tip: 'فعل رسمي ومهم جداً (مثل sich beziehen auf): كلاهما يأخذ auf + Akkusativ.'
+  },
+  {
+    id: 'w42',
+    batch: 2,
+    verb: 'sich eignen',
+    prep: 'für',
+    german: 'sich eignen für',
+    arabic: 'يصلح لـ / يناسب',
+    gramCase: 'Akkusativ',
+    exampleDe: 'Dieser Film eignet sich nicht für Kinder.',
+    exampleAr: 'هذا الفيلم لا يناسب الأطفال.',
+    tip: 'تذكّر: مناسب لـ = für (مثل geeignet für).'
+  },
+  {
+    id: 'w43',
+    batch: 2,
+    verb: 'plädieren',
+    prep: 'für',
+    german: 'plädieren für',
+    arabic: 'يدعو إلى / يؤيد / يترافع لصالح',
+    gramCase: 'Akkusativ',
+    exampleDe: 'Viele Experten plädieren für mehr Umweltschutz.',
+    exampleAr: 'يدعو كثير من الخبراء إلى مزيد من حماية البيئة.',
+    tip: 'مثل sich aussprechen für: التأييد والمطالبة بشيء دائماً مع für!'
+  },
+  {
+    id: 'w44',
+    batch: 2,
+    verb: 'sich richten',
+    prep: 'gegen',
+    german: 'sich richten gegen',
+    arabic: 'يتوجه ضد / يستهدف',
+    gramCase: 'Akkusativ',
+    exampleDe: 'Die Kritik richtet sich gegen den neuen Plan.',
+    exampleAr: 'الانتقاد موجّه ضد الخطة الجديدة.',
+    tip: 'قارن بينهما: sich richten gegen (ضد) بعكس sich richten an (موجّه إلى جمهور/شخص).'
+  },
+  {
+    id: 'w45',
+    batch: 2,
+    verb: 'zurückzuführen sein',
+    prep: 'auf',
+    german: 'zurückzuführen sein auf',
+    arabic: 'يُعزى إلى / يرجع سببه إلى',
+    gramCase: 'Akkusativ',
+    exampleDe: 'Der Erfolg ist auf harte Arbeit zurückzuführen.',
+    exampleAr: 'يُعزى النجاح إلى العمل الجاد.',
+    tip: 'تركيب رائع لمستوى B2/C1 لبيان السبب: ist auf [السبب] zurückzuführen.'
+  },
+  {
+    id: 'w46',
+    batch: 2,
+    verb: 'sich richten',
+    prep: 'an',
+    german: 'sich richten an',
+    arabic: 'يتوجه إلى / يخاطب',
+    gramCase: 'Akkusativ',
+    exampleDe: 'Dieser Kurs richtet sich an Anfänger.',
+    exampleAr: 'هذه الدورة موجّهة للمبتدئين.',
+    tip: 'دائماً تأتي مع an عند توجيه خطاب أو دورة أو إعلان لجمهور معين.'
   }
 ];
