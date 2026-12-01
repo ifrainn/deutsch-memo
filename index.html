@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>DeutschMemo — Learn German Faster</title>
+
+  <!-- iOS PWA / Add to Home Screen -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DeutschMemo" />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Fonts with clean Arabic & Latin pairing (graceful system fallback offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <span>DE</span>
+          <i class="flag-bar"></i>
+        </div>
+        <div class="brand-text">
+          <h1>DeutschMemo</h1>
+          <p id="header-subtitle">40 Verben mit Präpositionen</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="pill-btn streak-pill" id="streak-badge" title="Daily Streak" type="button">
+          <span class="streak-icon">🔥</span>
+          <span id="streak-count">0</span>
+        </button>
+        <button class="icon-btn" id="install-btn" title="Install on iPhone" aria-label="Install on iPhone" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m7 8 5-5 5 5" />
+            <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="main-content" id="main-content">
+
+      <!-- HOME VIEW -->
+      <section class="view active" id="view-home" aria-label="Dashboard">
+        <!-- Hero Daily Goal Card -->
+        <div class="hero-card">
+          <div class="hero-left">
+            <div class="ring-wrap">
+              <svg class="progress-ring" viewBox="0 0 96 96">
+                <circle class="ring-bg" cx="48" cy="48" r="40" />
+                <circle class="ring-fill" id="daily-ring" cx="48" cy="48" r="40" />
+              </svg>
+              <div class="ring-center">
+                <strong id="today-done">0</strong>
+                <span id="today-goal-label">/ 20</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-right">
+            <span class="eyebrow">TODAY'S FOCUS</span>
+            <h2 id="hero-headline">Ready to memorize!</h2>
+            <p class="hero-sub" id="hero-sub">40 words waiting for review</p>
+            <button class="primary-btn full-w" id="start-smart-review" type="button">
+              <span>Start Smart Review</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mastery Overview Bar -->
+        <div class="card mastery-card">
+          <div class="card-head">
+            <h3>Mastery Progress</h3>
+            <span class="muted-text" id="mastery-pct">0% mastered</span>
+          </div>
+          <div class="mastery-bar" aria-label="Mastery breakdown">
+            <div class="bar-seg seg-mastered" id="bar-mastered" style="width:0%"></div>
+            <div class="bar-seg seg-learning" id="bar-learning" style="width:0%"></div>
+            <div class="bar-seg seg-new" id="bar-new" style="width:100%"></div>
+          </div>
+          <div class="mastery-legend">
+            <div class="legend-item"><span class="dot dot-mastered"></span>Mastered <strong id="count-mastered">0</strong></div>
+            <div class="legend-item"><span class="dot dot-learning"></span>Learning <strong id="count-learning">0</strong></div>
+            <div class="legend-item"><span class="dot dot-new"></span>New <strong id="count-new">40</strong></div>
+          </div>
+        </div>
+
+        <!-- Weak words shortcut (shown dynamically when needed) -->
+        <button class="weak-banner hidden" id="weak-words-btn" type="button">
+          <div class="weak-banner-left">
+            <span class="weak-icon">🎯</span>
+            <div>
+              <strong>Practice Weak Words</strong>
+              <span id="weak-words-sub">0 words need extra attention</span>
+            </div>
+          </div>
+          <span class="weak-arrow">→</span>
+        </button>
+
+        <!-- 4 Learning Modes Grid -->
+        <div class="section-header">
+          <h3>Training Modes</h3>
+          <span class="muted-text">Mix modes to lock words in 3× faster</span>
+        </div>
+        <div class="modes-grid">
+          <button class="mode-card" data-launch-mode="flashcards" type="button">
+            <div class="mode-icon mode-blue">🃏</div>
+            <strong>SRS Flashcards</strong>
+            <p>Flip, listen &amp; rate with smart spaced repetition</p>
+          </button>
+          <button class="mode-card" data-launch-mode="prep" type="button">
+            <div class="mode-icon mode-purple">🧩</div>
+            <strong>Preposition Drill</strong>
+            <p>Master auf, über, für, um, an, gegen, in</p>
+          </button>
+          <button class="mode-card" data-launch-mode="quiz" type="button">
+            <div class="mode-icon mode-emerald">⚡</div>
+            <strong>Speed Quiz</strong>
+            <p>Rapid 4-choice DE ↔ AR recall with combos</p>
+          </button>
+          <button class="mode-card" data-launch-mode="match" type="button">
+            <div class="mode-icon mode-amber">⏱️</div>
+            <strong>Match Blitz</strong>
+            <p>Beat your best time pairing 5 verbs fast</p>
+          </button>
+        </div>
+
+        <!-- Quick Preposition Cheat Sheet -->
+        <div class="card prep-cheat-card">
+          <div class="card-head">
+            <h3>Preposition Groups (+ Akkusativ)</h3>
+            <span class="muted-text">Tap to filter</span>
+          </div>
+          <div class="prep-chip-grid" id="home-prep-chips"></div>
+        </div>
+
+        <!-- Install hint card (hidden when installed as standalone PWA) -->
+        <div class="card install-card" id="home-install-card">
+          <div class="install-card-row">
+            <div class="install-card-icon">📱</div>
+            <div class="install-card-copy">
+              <strong>Install on your iPhone</strong>
+              <p>Open in Safari → Share → <em>Add to Home Screen</em> for full-screen offline use.</p>
+            </div>
+            <button class="ghost-btn" id="home-install-guide-btn" type="button">How?</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDY VIEW -->
+      <section class="view" id="view-study" aria-label="Study Session">
+        <!-- Mode Switcher Pills -->
+        <div class="mode-switcher" role="tablist">
+          <button class="mode-tab active" data-mode="flashcards" role="tab" type="button">Flashcards</button>
+          <button class="mode-tab" data-mode="prep" role="tab" type="button">Prepositions</button>
+          <button class="mode-tab" data-mode="quiz" role="tab" type="button">Quiz</button>
+          <button class="mode-tab" data-mode="match" role="tab" type="button">Match</button>
+        </div>
+
+        <!-- Study Filter Strip -->
+        <div class="study-meta-bar">
+          <div class="study-scope-pills">
+            <button class="scope-pill active" data-scope="due" type="button">Smart Queue</button>
+            <button class="scope-pill" data-scope="weak" type="button">Weak</button>
+            <button class="scope-pill" data-scope="all" type="button">All Words</button>
+          </div>
+          <div class="study-progress-text" id="study-counter">1 / 10</div>
+        </div>
+
+        <!-- MODE 1: SRS FLASHCARDS -->
+        <div class="study-pane active" id="pane-flashcards">
+          <div class="flashcard-stage">
+            <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Flip flashcard">
+              <div class="flashcard-inner" id="flashcard-inner">
+                <!-- FRONT -->
+                <div class="card-face card-front">
+                  <div class="card-face-top">
+                    <span class="case-badge" id="fc-status-badge">New</span>
+                    <div class="audio-controls">
+                      <button class="audio-btn" id="fc-speak-btn" type="button" aria-label="Play German pronunciation">
+                        🔊 <span>Listen</span>
+                      </button>
+                      <button class="audio-btn slow-btn" id="fc-speak-slow-btn" type="button" aria-label="Play slowly">
+                        🐢
+                      </button>
+                    </div>
+                  </div>
+                  <div class="card-face-body">
+                    <div class="fc-prompt-label" id="fc-front-label">GERMAN VERB</div>
+                    <div class="fc-main-word" id="fc-front-word">sich freuen <span class="prep-hl">auf</span></div>
+                    <div class="fc-sub-hint" id="fc-front-hint">+ Akkusativ</div>
+                  </div>
+                  <div class="card-face-footer">
+                    <span class="tap-hint">Tap card to reveal answer</span>
+                  </div>
+                </div>
+
+                <!-- BACK -->
+                <div class="card-face card-back">
+                  <div class="card-face-top">
+                    <span class="prep-pill" id="fc-prep-pill">auf + Akk</span>
+                    <button class="audio-btn" id="fc-speak-ex-btn" type="button" aria-label="Play example sentence">
+                      🔊 <span>Example</span>
+                    </button>
+                  </div>
+                  <div class="card-face-body back-body">
+                    <div class="fc-back-german" id="fc-back-german">sich freuen auf</div>
+                    <div class="fc-back-arabic rtl" id="fc-back-arabic">يتطلع إلى / يفرح بقدوم</div>
+                    <div class="example-box">
+                      <div class="ex-de" id="fc-ex-de">Ich freue mich auf den Urlaub.</div>
+                      <div class="ex-ar rtl" id="fc-ex-ar">أتطلع إلى العطلة.</div>
+                    </div>
+                    <div class="tip-box rtl" id="fc-tip-box">
+                      <span class="tip-icon">💡</span>
+                      <span id="fc-tip-text"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reveal / SRS Rating Controls -->
+          <div class="fc-actions" id="fc-reveal-wrap">
+            <button class="primary-btn full-w large-btn" id="fc-reveal-btn" type="button">Show Answer</button>
+          </div>
+          <div class="srs-buttons hidden" id="fc-srs-wrap">
+            <button class="srs-btn srs-again" data-rate="1" type="button">
+              <strong>Again</strong>
+              <span id="int-1">1m</span>
+            </button>
+            <button class="srs-btn srs-hard" data-rate="2" type="button">
+              <strong>Hard</strong>
+              <span id="int-2">10m</span>
+            </button>
+            <button class="srs-btn srs-good" data-rate="3" type="button">
+              <strong>Good</strong>
+              <span id="int-3">1d</span>
+            </button>
+            <button class="srs-btn srs-easy" data-rate="4" type="button">
+              <strong>Easy</strong>
+              <span id="int-4">4d</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MODE 2: PREPOSITION DRILL -->
+        <div class="study-pane" id="pane-prep">
+          <div class="drill-card">
+            <div class="drill-top">
+              <span class="eyebrow">CHOOSE THE PREPOSITION</span>
+              <span class="combo-pill" id="prep-streak">Streak: 0</span>
+            </div>
+            <div class="drill-arabic rtl" id="prep-arabic">يتطلع إلى / يفرح بقدوم</div>
+            <div class="drill-verb-row">
+              <span id="prep-verb-stem">sich freuen</span>
+              <span class="blank-slot" id="prep-blank">___</span>
+            </div>
+            <div class="drill-example hidden" id="prep-feedback-box">
+              <div class="drill-ex-row">
+                <div class="ex-de" id="prep-ex-de"></div>
+                <button class="mini-audio-btn" id="prep-speak-btn" type="button" aria-label="Speak">🔊</button>
+              </div>
+              <div class="ex-ar rtl" id="prep-ex-ar"></div>
+              <div class="drill-tip rtl" id="prep-tip"></div>
+            </div>
+          </div>
+          <div class="prep-options-grid" id="prep-options"></div>
+          <button class="primary-btn full-w large-btn hidden" id="prep-next-btn" type="button">Next Verb →</button>
+        </div>
+
+        <!-- MODE 3: SPEED QUIZ -->
+        <div class="study-pane" id="pane-quiz">
+          <div class="quiz-header-row">
+            <span class="combo-pill" id="quiz-score-pill">Score: 0</span>
+            <span class="combo-pill combo-fire" id="quiz-combo-pill">🔥 0</span>
+            <button class="mini-toggle" id="quiz-dir-btn" type="button">DE → AR</button>
+          </div>
+          <div class="drill-card quiz-question-card">
+            <div class="quiz-q-top">
+              <span class="eyebrow" id="quiz-q-label">WHAT DOES THIS MEAN?</span>
+              <button class="mini-audio-btn" id="quiz-speak-btn" type="button" aria-label="Listen">🔊</button>
+            </div>
+            <div class="quiz-q-text" id="quiz-q-text">sich freuen auf</div>
+            <div class="quiz-q-sub" id="quiz-q-sub">+ Akkusativ</div>
+          </div>
+          <div class="quiz-options" id="quiz-options"></div>
+          <div class="quiz-feedback hidden" id="quiz-feedback">
+            <div class="ex-de" id="quiz-fb-de"></div>
+            <div class="ex-ar rtl" id="quiz-fb-ar"></div>
+          </div>
+          <button class="primary-btn full-w large-btn hidden" id="quiz-next-btn" type="button">Continue →</button>
+        </div>
+
+        <!-- MODE 4: MATCH BLITZ -->
+        <div class="study-pane" id="pane-match">
+          <div class="match-top-bar">
+            <div class="match-stat">
+              <span class="muted-text">Time</span>
+              <strong id="match-timer">0.0s</strong>
+            </div>
+            <div class="match-stat">
+              <span class="muted-text">Best</span>
+              <strong id="match-best">--</strong>
+            </div>
+            <button class="ghost-btn" id="match-restart-btn" type="button">New Round</button>
+          </div>
+          <p class="match-hint">Tap a German verb, then tap its Arabic meaning</p>
+          <div class="match-columns">
+            <div class="match-col" id="match-col-de"></div>
+            <div class="match-col" id="match-col-ar"></div>
+          </div>
+          <div class="match-win-card hidden" id="match-win-card">
+            <div class="win-emoji">🎉</div>
+            <h3>Round Cleared!</h3>
+            <p id="match-win-text">Finished in 12.4s</p>
+            <button class="primary-btn full-w" id="match-again-btn" type="button">Play Next 5 Words</button>
+          </div>
+        </div>
+
+        <!-- Session Complete Banner -->
+        <div class="session-done hidden" id="session-done-card">
+          <div class="win-emoji">🏆</div>
+          <h2>Session Complete!</h2>
+          <p id="session-done-summary">Great job! You reviewed 10 words.</p>
+          <div class="session-done-actions">
+            <button class="primary-btn full-w" id="session-more-btn" type="button">Keep Studying</button>
+            <button class="secondary-btn full-w" id="session-prep-btn" type="button">Try Preposition Drill</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORDS BANK VIEW -->
+      <section class="view" id="view-words" aria-label="Word Bank">
+        <div class="words-toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="word-search" placeholder="Search German or Arabic..." autocomplete="off" />
+          </div>
+          <button class="primary-btn compact-btn" id="open-add-word-btn" type="button">+ Add</button>
+        </div>
+
+        <div class="filter-scroll" id="prep-filter-bar"></div>
+        <div class="status-filter-row">
+          <button class="status-chip active" data-status="all" type="button">All</button>
+          <button class="status-chip" data-status="new" type="button">New</button>
+          <button class="status-chip" data-status="learning" type="button">Learning</button>
+          <button class="status-chip" data-status="mastered" type="button">Mastered</button>
+          <span class="word-count-label" id="words-filtered-count">40 words</span>
+        </div>
+
+        <div class="word-list" id="word-list"></div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section class="view" id="view-settings" aria-label="Settings">
+        <div class="card settings-group">
+          <h3>Study Preferences</h3>
+          <div class="setting-row">
+            <div>
+              <strong>Flashcard Direction</strong>
+              <p>What you see on the front of cards</p>
+            </div>
+            <select id="setting-direction" class="ios-select">
+              <option value="de-ar">German → Arabic</option>
+              <option value="ar-de">Arabic → German</option>
+              <option value="mixed">Mixed</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Daily Review Goal</strong>
+              <p>Target reviews per day</p>
+            </div>
+            <select id="setting-goal" class="ios-select">
+              <option value="10">10 / day</option>
+              <option value="20">20 / day</option>
+              <option value="30">30 / day</option>
+              <option value="50">50 / day</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Auto-play German Audio</strong>
+              <p>Speak verb automatically on card load</p>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="setting-autoplay" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Slow Pronunciation</strong>
+              <p>0.72× speed for clearer German listening</p>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="setting-slow" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Appearance</strong>
+              <p>Dark OLED or clean Light mode</p>
+            </div>
+            <select id="setting-theme" class="ios-select">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card settings-group">
+          <h3>iPhone &amp; Backup</h3>
+          <button class="settings-action-btn" id="settings-install-btn" type="button">
+            <span>📱 How to install on iPhone Home Screen</span>
+            <span>→</span>
+          </button>
+          <button class="settings-action-btn" id="export-backup-btn" type="button">
+            <span>💾 Export Progress &amp; Custom Words</span>
+            <span>→</span>
+          </button>
+          <button class="settings-action-btn" id="import-backup-btn" type="button">
+            <span>📥 Restore Backup (JSON)</span>
+            <span>→</span>
+          </button>
+          <input type="file" id="import-backup-file" accept=".json,application/json" class="hidden" />
+          <button class="settings-action-btn danger-action" id="reset-progress-btn" type="button">
+            <span>🗑️ Reset Study Progress</span>
+            <span>→</span>
+          </button>
+        </div>
+
+        <div class="about-note">
+          <p><strong>DeutschMemo</strong> — Offline-ready PWA for iPhone.<br />All progress is saved privately on your device.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar (iOS Style) -->
+    <nav class="tab-bar" aria-label="Main navigation">
+      <button class="tab-item active" data-tab="home" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="tab-item" data-tab="study" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>Study</span>
+        <span class="tab-badge hidden" id="due-tab-badge">0</span>
+      </button>
+      <button class="tab-item" data-tab="words" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>Words</span>
+      </button>
+      <button class="tab-item" data-tab="settings" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: WORD DETAIL -->
+  <div class="modal-backdrop hidden" id="modal-detail" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <span class="prep-pill" id="detail-prep-pill">auf + Akk</span>
+        <button class="close-btn" data-close-modal="modal-detail" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="detail-main">
+        <div class="detail-de-row">
+          <h2 id="detail-german">sich freuen auf</h2>
+          <button class="audio-btn" id="detail-speak-btn" type="button">🔊</button>
+        </div>
+        <div class="detail-arabic rtl" id="detail-arabic">يتطلع إلى / يفرح بقدوم</div>
+        <div class="example-box">
+          <div class="drill-ex-row">
+            <div class="ex-de" id="detail-ex-de"></div>
+            <button class="mini-audio-btn" id="detail-speak-ex-btn" type="button">🔊</button>
+          </div>
+          <div class="ex-ar rtl" id="detail-ex-ar"></div>
+        </div>
+        <div class="tip-box rtl" id="detail-tip-wrap">
+          <span class="tip-icon">💡</span>
+          <span id="detail-tip"></span>
+        </div>
+        <div class="detail-stats" id="detail-stats"></div>
+        <div class="detail-actions">
+          <button class="secondary-btn full-w" id="detail-practice-btn" type="button">Practice This Word Now</button>
+          <button class="danger-link hidden" id="detail-delete-btn" type="button">Delete Custom Word</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / BULK IMPORT WORDS -->
+  <div class="modal-backdrop hidden" id="modal-add" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3>Add New Words</h3>
+        <button class="close-btn" data-close-modal="modal-add" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-add-tab="single" type="button">Single Word</button>
+        <button class="modal-tab" data-add-tab="bulk" type="button">Bulk Paste List</button>
+      </div>
+
+      <!-- Single Word Form -->
+      <form id="form-add-single" class="modal-form">
+        <label>
+          <span>German Verb + Preposition</span>
+          <input type="text" id="in-german" placeholder="e.g. warten auf" required />
+        </label>
+        <label>
+          <span>Arabic Meaning</span>
+          <input type="text" id="in-arabic" class="rtl" placeholder="مثال: ينتظر" required />
+        </label>
+        <div class="form-row-2">
+          <label>
+            <span>Preposition</span>
+            <input type="text" id="in-prep" placeholder="auf / über / ..." />
+          </label>
+          <label>
+            <span>Case</span>
+            <select id="in-case" class="ios-select full-select">
+              <option value="Akkusativ">Akkusativ</option>
+              <option value="Dativ">Dativ</option>
+              <option value="Genitiv">Genitiv</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span>Example Sentence (optional)</span>
+          <input type="text" id="in-ex-de" placeholder="Ich warte auf den Bus." />
+        </label>
+        <label>
+          <span>Example Arabic (optional)</span>
+          <input type="text" id="in-ex-ar" class="rtl" placeholder="أنتظر الحافلة." />
+        </label>
+        <label>
+          <span>Memory Tip (optional)</span>
+          <input type="text" id="in-tip" class="rtl" placeholder="ملاحظة للحفظ السريع" />
+        </label>
+        <button class="primary-btn full-w large-btn" type="submit">Save Word</button>
+      </form>
+
+      <!-- Bulk Import Form -->
+      <form id="form-add-bulk" class="modal-form hidden">
+        <p class="muted-text small-note">Paste one word per line separated by a <strong>Tab</strong> or <strong>-</strong> (e.g. <code>warten auf	ينتظر</code> or <code>42	warten auf	ينتظر</code>).</p>
+        <textarea id="in-bulk" rows="7" placeholder="warten auf&#9;ينتظر&#10;träumen von&#9;يحلم بـ"></textarea>
+        <button class="primary-btn full-w large-btn" type="submit">Import All Words</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTALL ON IPHONE GUIDE -->
+  <div class="modal-backdrop hidden" id="modal-install" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3>Install on iPhone</h3>
+        <button class="close-btn" data-close-modal="modal-install" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="install-steps">
+        <div class="install-step">
+          <div class="step-num">1</div>
+          <div>
+            <strong>Open this app in Safari</strong>
+            <p>On iPhone, Chrome and in-app browsers cannot install home screen apps — use <strong>Safari</strong>.</p>
+          </div>
+        </div>
+        <div class="install-step">
+          <div class="step-num">2</div>
+          <div>
+            <strong>Tap the Share button</strong>
+            <p>Tap the square icon with an upward arrow <strong>(↑)</strong> at the bottom bar of Safari.</p>
+          </div>
+        </div>
+        <div class="install-step">
+          <div class="step-num">3</div>
+          <div>
+            <strong>Tap "Add to Home Screen"</strong>
+            <p>Scroll down, tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>. DeutschMemo will open full-screen like a real iPhone app — even offline!</p>
+          </div>
+        </div>
+      </div>
+      <button class="primary-btn full-w" data-close-modal="modal-install" type="button">Got it!</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
