@@ -96,6 +96,18 @@
           <span class="batch-arrow">Start →</span>
         </button>
 
+        <!-- ÖSD B2 Exam Highlight Banner -->
+        <button class="osd-home-banner" id="home-osd-btn" type="button">
+          <div class="weak-banner-left">
+            <span class="weak-icon">📝</span>
+            <div>
+              <strong>ÖSD Zertifikat B2 — Lesen</strong>
+              <span>Originalformat: Aufgabe 3 (Rand) &amp; Aufgabe 4 (Lückentext)</span>
+            </div>
+          </div>
+          <span class="batch-arrow">Üben →</span>
+        </button>
+
         <!-- Mastery Overview Bar -->
         <div class="card mastery-card">
           <div class="card-head">
@@ -231,6 +243,110 @@
           <span class="muted-text">Side-by-side contrasts</span>
         </div>
         <div class="twins-list" id="twins-list"></div>
+      </section>
+
+      <!-- ÖSD B2 LESEN EXAM VIEW (AUFGABE 3 & 4) -->
+      <section class="view" id="view-osd" aria-label="ÖSD B2 Lesen Prüfung">
+        <!-- LOBBY -->
+        <div id="osd-lobby">
+          <div class="osd-hero-card">
+            <div class="osd-hero-top">
+              <span class="eyebrow">🇦🇹🇩🇪🇨🇭 ORIGINALFORMAT</span>
+              <span class="osd-points-badge">Max. 5 Pkt / Aufgabe</span>
+            </div>
+            <h2>ÖSD Zertifikat B2 — Lesen</h2>
+            <p class="muted-text" style="margin:4px 0 12px;line-height:1.45">
+              Train real exam conditions for <strong>Aufgabe 3</strong> (abgeschnittener Rand, max. 3 Buchstaben) &amp; <strong>Aufgabe 4</strong> (offener Lückentext, je 1 Wort).
+            </p>
+            <div class="osd-mode-toggle">
+              <button class="osd-mode-btn active" data-osd-style="exam" type="button">⏱️ Real Exam (15 min)</button>
+              <button class="osd-mode-btn" data-osd-style="practice" type="button">💡 Practice + Arabic Hints</button>
+            </div>
+          </div>
+
+          <!-- Aufgabe 3 vs Aufgabe 4 Switcher -->
+          <div class="mode-switcher osd-task-switcher" role="tablist">
+            <button class="mode-tab active" data-osd-task="a3" type="button">Aufgabe 3 • Rand</button>
+            <button class="mode-tab" data-osd-task="a4" type="button">Aufgabe 4 • Lückentext</button>
+          </div>
+
+          <!-- Collapsible Arabic Exam Strategy Card -->
+          <details class="card osd-strategy-card">
+            <summary>💡 كيف تنجح في Aufgabe 3 و 4 بسهولة؟ (اضغط للشرح)</summary>
+            <div class="osd-strategy-body rtl">
+              <p><strong>Aufgabe 3 (الهامش المقطوع):</strong> يُقطع آخر <strong>1 إلى 3 أحرف فقط</strong> من كل سطر. اقرأ بداية السطر التالي أولاً لتعرف نهاية الكلمة، وانتبه لنهايات الجمع (<code>-en</code>)، الصفات (<code>-ig / -en</code>)، وحروف الجر (<code>für / auf / um</code>).</p>
+              <p><strong>Aufgabe 4 (ملء الفراغات بدون اختيارات):</strong> مطلوب <strong>كلمة واحدة فقط</strong> لكل فراغ. 80% من الحلول تكون: حروف جر مع أفعالنا (<code>auf / über / für / um / an</code>)، أدوات تعريف (<code>der / die / das / einen / einem</code>)، ضمائر انعكاسية (<code>sich</code>)، أو روابط (<code>dass / weil / obwohl / ob / als</code>).</p>
+              <p><strong>التقييم الرسمي في ÖSD:</strong> كل 10 فراغات تساوي <strong>5 نقاط</strong> (0.5 نقطة لكل إجابة صحيحة) — والإملاء الصحيح مهم جداً!</p>
+            </div>
+          </details>
+
+          <div class="osd-tests-list" id="osd-tests-list"></div>
+        </div>
+
+        <!-- ACTIVE EXAM RUNNER -->
+        <div id="osd-runner" class="hidden">
+          <div class="osd-runner-bar">
+            <button class="ghost-btn" id="osd-back-btn" type="button">← Tests</button>
+            <div class="osd-timer-pill" id="osd-timer-pill">⏱️ 15:00</div>
+            <div class="osd-filled-pill" id="osd-filled-pill">0 / 10</div>
+          </div>
+
+          <div class="osd-instruction-box">
+            <strong id="osd-active-title">Aufgabe 3 — Test 1</strong>
+            <p id="osd-active-instruction"></p>
+          </div>
+
+          <!-- German Special Characters Keypad (iPhone friendly!) -->
+          <div class="umlaut-bar" id="umlaut-bar" aria-label="German letters">
+            <span class="umlaut-label">DE Keys:</span>
+            <button class="umlaut-key" data-char="ä" type="button">ä</button>
+            <button class="umlaut-key" data-char="ö" type="button">ö</button>
+            <button class="umlaut-key" data-char="ü" type="button">ü</button>
+            <button class="umlaut-key" data-char="ß" type="button">ß</button>
+            <button class="umlaut-key" data-char="Ä" type="button">Ä</button>
+            <button class="umlaut-key" data-char="Ö" type="button">Ö</button>
+            <button class="umlaut-key" data-char="Ü" type="button">Ü</button>
+          </div>
+
+          <!-- Aufgabe 3 Torn-Paper Container -->
+          <div class="osd-paper osd-paper-cut hidden" id="osd-a3-paper"></div>
+
+          <!-- Aufgabe 4 Formal Letter/Email Container -->
+          <div class="osd-paper osd-paper-letter hidden" id="osd-a4-paper"></div>
+
+          <!-- Active Hint Toast Box (Practice Mode) -->
+          <div class="osd-hint-banner rtl hidden" id="osd-hint-banner"></div>
+
+          <!-- Submit Button -->
+          <div id="osd-submit-wrap">
+            <button class="primary-btn full-w large-btn" id="osd-submit-btn" type="button">
+              ✓ Prüfung korrigieren (Grade Exam)
+            </button>
+          </div>
+
+          <!-- Grading & Explanations Panel -->
+          <div class="osd-result-panel hidden" id="osd-result-panel">
+            <div class="osd-score-card">
+              <div class="osd-score-top">
+                <div>
+                  <span class="eyebrow" id="osd-res-badge">ERGEBNIS</span>
+                  <h2 id="osd-res-points">4.5 / 5.0 Punkte</h2>
+                  <p class="muted-text" id="osd-res-meta">9 / 10 richtig • 04:12</p>
+                </div>
+                <div class="osd-pass-stamp" id="osd-pass-stamp">BESTANDEN</div>
+              </div>
+              <div class="osd-res-actions">
+                <button class="secondary-btn flex-1" id="osd-retry-btn" type="button">↻ Retry</button>
+                <button class="primary-btn flex-1" id="osd-next-test-btn" type="button">Next Test →</button>
+              </div>
+            </div>
+            <div class="section-header">
+              <h3>Korrektur &amp; Erklärung</h3>
+              <span class="muted-text">Grammar notes in Arabic</span>
+            </div>
+            <div class="osd-review-list" id="osd-review-list"></div>
+          </div>
+        </div>
       </section>
 
       <!-- STUDY VIEW -->
@@ -635,23 +751,27 @@
       </section>
     </main>
 
-    <!-- Bottom Tab Bar (iOS Style) -->
-    <nav class="tab-bar" aria-label="Main navigation">
+    <!-- Bottom Tab Bar (iOS Style — 5 Tabs) -->
+    <nav class="tab-bar tab-bar-5" aria-label="Main navigation">
       <button class="tab-item active" data-tab="home" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
         <span>Home</span>
       </button>
       <button class="tab-item" data-tab="boost" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         <span>Fast Hack</span>
       </button>
       <button class="tab-item" data-tab="study" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         <span>Study</span>
         <span class="tab-badge hidden" id="due-tab-badge">0</span>
       </button>
+      <button class="tab-item" data-tab="osd" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="12" y2="11"/></svg>
+        <span>ÖSD B2</span>
+      </button>
       <button class="tab-item" data-tab="words" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         <span>Words</span>
       </button>
     </nav>
@@ -791,6 +911,7 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./data.js"></script>
+  <script src="./osd-data.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

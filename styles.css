@@ -2010,6 +2010,504 @@ html, body {
   line-height: 1.4;
 }
 
+.tab-bar-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+/* ÖSD B2 Exam Simulator */
+.osd-home-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  border-radius: 18px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(239, 68, 68, 0.1));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.osd-home-banner strong { display: block; font-size: 14px; }
+.osd-home-banner span { font-size: 12px; color: var(--text-muted); }
+.osd-home-banner .batch-arrow { color: #FBBF24; }
+
+.osd-hero-card {
+  background: linear-gradient(145deg, rgba(220, 38, 38, 0.14), rgba(251, 191, 36, 0.1)), var(--bg-card);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 22px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.osd-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.osd-hero-card h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+.osd-points-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  color: #FBBF24;
+}
+[data-theme="light"] .osd-points-badge { color: #B45309; }
+
+.osd-mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-card-2);
+  padding: 4px;
+  border-radius: 13px;
+}
+.osd-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.osd-mode-btn.active {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.osd-task-switcher {
+  grid-template-columns: 1fr 1fr;
+}
+
+.osd-strategy-card summary {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent-2);
+  cursor: pointer;
+  list-style: none;
+}
+.osd-strategy-card summary::-webkit-details-marker { display: none; }
+.osd-strategy-body {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+.osd-strategy-body p { margin: 0 0 8px; }
+.osd-strategy-body p:last-child { margin-bottom: 0; }
+.osd-strategy-body code {
+  background: var(--bg-card-2);
+  padding: 1px 5px;
+  border-radius: 5px;
+  direction: ltr;
+  display: inline-block;
+}
+
+.osd-tests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.osd-test-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  padding: 15px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.osd-test-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.osd-test-top h4 { margin: 0 0 3px; font-size: 15px; font-weight: 800; }
+.osd-test-ar { font-size: 13px; color: var(--accent-2); }
+
+.osd-best-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg-card-2);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.osd-best-badge.passed {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+/* Runner Sticky Bar */
+.osd-runner-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.osd-timer-pill, .osd-filled-pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.osd-timer-pill.urgent {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.osd-instruction-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 3px solid #FBBF24;
+  border-radius: 14px;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+}
+.osd-instruction-box strong { display: block; font-size: 13.5px; margin-bottom: 3px; }
+.osd-instruction-box p { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+
+/* German Special Characters Bar */
+.umlaut-bar {
+  position: sticky;
+  top: calc(62px + var(--safe-top));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 6px 8px;
+  margin-bottom: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.umlaut-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.umlaut-key {
+  flex: 1;
+  min-width: 30px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-card-2);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Authentic Paper Container */
+.osd-paper {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px 14px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.osd-paper-headline {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Aufgabe 3: Cut Right Margin Rows */
+.a3-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.14);
+}
+.a3-row:last-child { border-bottom: none; }
+
+.a3-text-col {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.8px;
+  line-height: 1.42;
+  color: var(--text);
+  padding-right: 8px;
+  border-right: 2px dashed rgba(239, 68, 68, 0.65);
+  word-break: break-word;
+}
+
+.a3-margin-col {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.a3-num {
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+  background: var(--bg-card-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.a3-num.ex-num {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--success);
+}
+
+.a3-example-ans {
+  min-width: 54px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: var(--success-bg);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: var(--success);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.a3-input {
+  width: 56px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(99, 102, 241, 0.45);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  outline: none;
+  padding: 0 4px;
+}
+.a3-input:focus {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.osd-hint-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.12);
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.a3-tail {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* Aufgabe 4: Formal Email / Letter Cloze */
+.a4-letter-head {
+  background: var(--bg-card-2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+.a4-letter-head strong { color: var(--text); }
+
+.a4-body {
+  font-size: 15px;
+  line-height: 2.25;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.a4-gap-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: baseline;
+  margin: 0 2px;
+}
+
+.a4-gap-num {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--accent-2);
+  background: rgba(56, 189, 248, 0.14);
+  padding: 1px 5px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+
+.a4-example-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--success-bg);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: var(--success);
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.a4-input {
+  width: 96px;
+  height: 31px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(99, 102, 241, 0.48);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: center;
+  padding: 0 6px;
+  outline: none;
+}
+.a4-input:focus {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.input-correct {
+  border-color: var(--success) !important;
+  background: var(--success-bg) !important;
+  color: var(--success) !important;
+}
+.input-wrong {
+  border-color: var(--danger) !important;
+  background: var(--danger-bg) !important;
+  color: var(--danger) !important;
+}
+
+.a4-hints-bar {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.osd-hint-banner {
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 14px;
+  padding: 11px 13px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+/* Grading & Review */
+.osd-score-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.osd-score-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.osd-score-top h2 { margin: 3px 0 2px; font-size: 22px; font-weight: 800; }
+
+.osd-pass-stamp {
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 2px solid var(--success);
+  color: var(--success);
+  background: var(--success-bg);
+}
+.osd-pass-stamp.fail {
+  border-color: var(--warning);
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.osd-res-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.osd-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.osd-review-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 12px 13px;
+}
+.osd-review-item.rev-ok { border-left: 3.5px solid var(--success); }
+.osd-review-item.rev-bad { border-left: 3.5px solid var(--danger); }
+
+.osd-rev-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.osd-rev-ans { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.osd-rev-explain {
+  font-size: 12.8px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
 /* Toast */
 .toast {
   position: fixed;

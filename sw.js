@@ -1,9 +1,10 @@
-const CACHE_NAME = 'deutschmemo-v3';
+const CACHE_NAME = 'deutschmemo-v4';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './data.js',
+  './osd-data.js',
   './app.js',
   './manifest.json',
   './icons/apple-touch-icon.png',
@@ -29,7 +30,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first so iPhone Home Screen app always receives new words & updates when online,
+// Network-first so iPhone Home Screen app always receives updates when online,
 // with seamless fallback to offline cache when offline.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;

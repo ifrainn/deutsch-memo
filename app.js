@@ -66,6 +66,17 @@
   let filterSearch = '';
   let activeDetailWordId = null;
 
+  // ÖSD B2 Exam Simulator state
+  let osdSelectedTask = 'a3';      // 'a3' | 'a4'
+  let osdStyle = 'exam';           // 'exam' | 'practice'
+  let osdActiveTest = null;        // current test object
+  let osdActiveKind = 'a3';        // 'a3' | 'a4'
+  let osdTimerHandle = null;
+  let osdSecondsLeft = 900;
+  let osdStartTimestamp = 0;
+  let osdSubmitted = false;
+  let lastFocusedOsdInput = null;
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -79,7 +90,8 @@
             lastStudyDate: parsed.stats?.lastStudyDate || null,
             todayDate: parsed.stats?.todayDate || todayStr(),
             todayReviews: parsed.stats?.todayDate === todayStr() ? (parsed.stats?.todayReviews || 0) : 0,
-            bestMatchSec: parsed.stats?.bestMatchSec || null
+            bestMatchSec: parsed.stats?.bestMatchSec || null,
+            osdBest: parsed.stats?.osdBest || {}
           },
           settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }
         };
@@ -95,7 +107,8 @@
         lastStudyDate: null,
         todayDate: todayStr(),
         todayReviews: 0,
-        bestMatchSec: null
+        bestMatchSec: null,
+        osdBest: {}
       },
       settings: { ...DEFAULT_SETTINGS }
     };
@@ -335,8 +348,10 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
 
     if (tabName !== 'boost') stopAudioLoop();
+    if (tabName !== 'osd') stopOsdTimer();
     if (tabName === 'home') renderHome();
     if (tabName === 'boost') renderBoostView();
+    if (tabName === 'osd') renderOsdLobby();
     if (tabName === 'words') renderWordBank();
     if (tabName === 'settings') renderSettings();
     if (tabName === 'study') {
@@ -1487,6 +1502,293 @@
     runAudioLoop();
   }
 
+  // ÖSD ZERTIFIKAT B2 — LESEN (AUFGABE 3 & AUFGABE 4) SIMULATOR
+  function getOsdBestScores() {
+    if (!state.stats.osdBest || typeof state.stats.osdBest !== 'object') {
+      state.stats.osdBest = {};
+    }
+    return state.stats.osdBest;
+  }
+
+  function stopOsdTimer() {
+    if (osdTimerHandle) {
+      clearInterval(osdTimerHandle);
+      osdTimerHandle = null;
+    }
+  }
+
+  function formatMmSs(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const sec = String(s % 60).padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+
+  function renderOsdLobby() {
+    stopOsdTimer();
+    $('osd-lobby')?.classList.remove('hidden');
+    $('osd-runner')?.classList.add('hidden');
+
+    document.querySelectorAll('[data-osd-task]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.osdTask === osdSelectedTask);
+    });
+    document.querySelectorAll('[data-osd-style]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.osdStyle === osdStyle);
+    });
+
+    const list = osdSelectedTask === 'a3'
+      ? (typeof OSD_AUFGABE_3 !== 'undefined' ? OSD_AUFGABE_3 : [])
+      : (typeof OSD_AUFGABE_4 !== 'undefined' ? OSD_AUFGABE_4 : []);
+
+    const bestMap = getOsdBestScores();
+    $('osd-tests-list').innerHTML = list.map((t) => {
+      const best = bestMap[t.id];
+      const hasBest = typeof best === 'number';
+      const passed = hasBest && best >= 2.5;
+      const badgeText = hasBest ? `Best: ${best.toFixed(1)} / 5 Pkt` : 'Not attempted';
+      return `
+        <div class="osd-test-card">
+          <div class="osd-test-top">
+            <div>
+              <h4>${escapeHtml(t.title)}</h4>
+              <div class="muted-text">${escapeHtml(t.subtitle)}</div>
+              <div class="osd-test-ar rtl" style="margin-top:4px">${escapeHtml(t.topicAr)}</div>
+            </div>
+            <span class="osd-best-badge ${passed ? 'passed' : ''}">${badgeText}</span>
+          </div>
+          <button class="primary-btn full-w" data-start-osd="${escapeHtml(t.id)}" data-osd-kind="${osdSelectedTask}" type="button">
+            ${osdStyle === 'exam' ? '⏱️ Start Real Exam (15 min)' : '💡 Start Practice Mode'} →
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function startOsdTest(kind, testId) {
+    const list = kind === 'a3' ? OSD_AUFGABE_3 : OSD_AUFGABE_4;
+    const test = list.find((t) => t.id === testId);
+    if (!test) return;
+
+    osdActiveKind = kind;
+    osdActiveTest = test;
+    osdSubmitted = false;
+    lastFocusedOsdInput = null;
+    osdStartTimestamp = Date.now();
+    osdSecondsLeft = (test.timeMin || 15) * 60;
+
+    $('osd-lobby').classList.add('hidden');
+    $('osd-runner').classList.remove('hidden');
+    $('osd-submit-wrap').classList.remove('hidden');
+    $('osd-result-panel').classList.add('hidden');
+    $('osd-hint-banner').classList.add('hidden');
+    $('osd-active-title').textContent = `${kind === 'a3' ? 'Aufgabe 3' : 'Aufgabe 4'} — ${test.title}`;
+    $('osd-active-instruction').textContent = test.instruction;
+
+    const a3El = $('osd-a3-paper');
+    const a4El = $('osd-a4-paper');
+
+    if (kind === 'a3') {
+      a4El.innerHTML = '';
+      a3El.classList.remove('hidden');
+      a4El.classList.add('hidden');
+      renderAufgabe3Paper(test);
+    } else {
+      a3El.innerHTML = '';
+      a4El.classList.remove('hidden');
+      a3El.classList.add('hidden');
+      renderAufgabe4Paper(test);
+    }
+
+    updateOsdFilledCount();
+
+    // Timer
+    stopOsdTimer();
+    const timerPill = $('osd-timer-pill');
+    timerPill.classList.remove('urgent');
+    if (osdStyle === 'exam') {
+      timerPill.textContent = `⏱️ ${formatMmSs(osdSecondsLeft)}`;
+      osdTimerHandle = setInterval(() => {
+        osdSecondsLeft -= 1;
+        timerPill.textContent = `⏱️ ${formatMmSs(osdSecondsLeft)}`;
+        if (osdSecondsLeft <= 120) timerPill.classList.add('urgent');
+        if (osdSecondsLeft <= 0) {
+          stopOsdTimer();
+          showToast('Zeit abgelaufen! Auto-grading...');
+          gradeOsdTest();
+        }
+      }, 1000);
+    } else {
+      timerPill.textContent = '💡 Practice Mode';
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderAufgabe3Paper(test) {
+    const showHints = osdStyle === 'practice';
+    const rowsHtml = test.lines.map((line) => {
+      if (line.type === 'example') {
+        return `
+          <div class="a3-row">
+            <div class="a3-text-col">${escapeHtml(line.stem)}</div>
+            <div class="a3-margin-col">
+              <span class="a3-num ex-num">${escapeHtml(line.label)}</span>
+              <span class="a3-example-ans">${escapeHtml(line.answer)}</span>
+            </div>
+          </div>
+          ${line.nextStart ? `<div class="a3-row"><div class="a3-text-col" style="color:var(--text-muted);font-size:13px">${escapeHtml(line.nextStart)}</div><div class="a3-margin-col"><span class="muted-text" style="font-size:11px">Beispiel</span></div></div>` : ''}
+        `;
+      }
+      if (line.type === 'tail') {
+        return `<div class="a3-tail">${escapeHtml(line.text)}</div>`;
+      }
+      return `
+        <div class="a3-row">
+          <div class="a3-text-col">${escapeHtml(line.stem)}</div>
+          <div class="a3-margin-col">
+            <span class="a3-num">${line.num}</span>
+            <input
+              type="text"
+              class="a3-input osd-gap-input"
+              data-gap-num="${line.num}"
+              maxlength="3"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="..."
+              aria-label="Lücke ${line.num}"
+            />
+            ${showHints ? `<button class="osd-hint-icon" data-osd-hint="${line.num}" type="button" title="Hint">💡</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    $('osd-a3-paper').innerHTML = `
+      <h3 class="osd-paper-headline">${escapeHtml(test.headline)}</h3>
+      ${rowsHtml}
+    `;
+  }
+
+  function renderAufgabe4Paper(test) {
+    const showHints = osdStyle === 'practice';
+    const bodyHtml = test.segments.map((seg) => {
+      if (seg.type === 'example') {
+        return `<span class="a4-gap-wrap"><span class="a4-gap-num">${escapeHtml(seg.label)}</span><span class="a4-example-pill">${escapeHtml(seg.answer)}</span></span>`;
+      }
+      if (seg.type === 'gap') {
+        return `<span class="a4-gap-wrap"><span class="a4-gap-num">${seg.num}</span><input type="text" class="a4-input osd-gap-input" data-gap-num="${seg.num}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="1 Wort" aria-label="Lücke ${seg.num}" /></span>`;
+      }
+      return escapeHtml(seg.text);
+    }).join('');
+
+    const hintButtons = showHints
+      ? `<div class="a4-hints-bar"><span class="muted-text" style="font-size:12px">💡 Arabic Hints:</span>${
+          test.segments.filter((s) => s.type === 'gap').map((s) =>
+            `<button class="osd-hint-icon" data-osd-hint="${s.num}" type="button">${s.num}</button>`
+          ).join('')
+        }</div>`
+      : '';
+
+    $('osd-a4-paper').innerHTML = `
+      <div class="a4-letter-head">
+        <div><strong>Von:</strong> ${escapeHtml(test.header.from)}</div>
+        <div><strong>Betreff:</strong> ${escapeHtml(test.header.subject)}</div>
+      </div>
+      <div class="a4-body">${bodyHtml}</div>
+      ${hintButtons}
+    `;
+  }
+
+  function updateOsdFilledCount() {
+    const inputs = document.querySelectorAll('#osd-runner .osd-gap-input');
+    let filled = 0;
+    inputs.forEach((inp) => {
+      if (inp.value.trim().length > 0) filled++;
+    });
+    $('osd-filled-pill').textContent = `${filled} / ${inputs.length}`;
+  }
+
+  function showOsdHint(num) {
+    if (!osdActiveTest) return;
+    let item = null;
+    if (osdActiveKind === 'a3') {
+      item = osdActiveTest.lines.find((l) => l.type === 'item' && l.num === num);
+    } else {
+      item = osdActiveTest.segments.find((s) => s.type === 'gap' && s.num === num);
+    }
+    if (!item) return;
+    const banner = $('osd-hint-banner');
+    banner.innerHTML = `<strong>💡 تلميح للفراغ (${num}):</strong> ${escapeHtml(item.hintAr)}`;
+    banner.classList.remove('hidden');
+  }
+
+  function gradeOsdTest() {
+    if (!osdActiveTest || osdSubmitted) return;
+    osdSubmitted = true;
+    stopOsdTimer();
+
+    const items = osdActiveKind === 'a3'
+      ? osdActiveTest.lines.filter((l) => l.type === 'item')
+      : osdActiveTest.segments.filter((s) => s.type === 'gap');
+
+    let correctCount = 0;
+    const reviewHtml = items.map((item) => {
+      const inp = document.querySelector(`#osd-runner .osd-gap-input[data-gap-num="${item.num}"]`);
+      const userVal = (inp?.value || '').trim();
+      const normUser = userVal.toLowerCase();
+      const accepted = item.accept.map((a) => a.toLowerCase());
+      const isRight = accepted.includes(normUser);
+
+      if (isRight) correctCount++;
+      if (inp) {
+        inp.disabled = true;
+        inp.classList.add(isRight ? 'input-correct' : 'input-wrong');
+      }
+
+      const expectedDisplay = item.accept.join(' / ');
+      const wordExtra = item.fullWord ? ` (${item.fullWord})` : '';
+      return `
+        <div class="osd-review-item ${isRight ? 'rev-ok' : 'rev-bad'}">
+          <div class="osd-rev-head">
+            <span>${isRight ? '✅' : '❌'} Lücke ${item.num}</span>
+            <span class="osd-rev-ans">
+              ${isRight
+                ? `<strong style="color:var(--success)">${escapeHtml(userVal)}${escapeHtml(wordExtra)}</strong>`
+                : `<span style="color:var(--danger);text-decoration:line-through;margin-right:6px">${escapeHtml(userVal || '—')}</span><strong style="color:var(--success)">${escapeHtml(expectedDisplay)}${escapeHtml(wordExtra)}</strong>`
+              }
+            </span>
+          </div>
+          <div class="osd-rev-explain rtl">${escapeHtml(item.explainAr)}</div>
+        </div>
+      `;
+    }).join('');
+
+    const points = correctCount * 0.5;
+    const elapsedSec = Math.max(1, Math.round((Date.now() - osdStartTimestamp) / 1000));
+    const passed = points >= 2.5;
+
+    // Save best score & record activity
+    const bestMap = getOsdBestScores();
+    if (typeof bestMap[osdActiveTest.id] !== 'number' || points > bestMap[osdActiveTest.id]) {
+      bestMap[osdActiveTest.id] = points;
+    }
+    recordDailyActivity();
+
+    $('osd-submit-wrap').classList.add('hidden');
+    $('osd-hint-banner').classList.add('hidden');
+    $('osd-result-panel').classList.remove('hidden');
+    $('osd-res-points').textContent = `${points.toFixed(1)} / 5.0 Punkte`;
+    $('osd-res-meta').textContent = `${correctCount} / ${items.length} richtig • Zeit: ${formatMmSs(elapsedSec)}`;
+    const stamp = $('osd-pass-stamp');
+    stamp.textContent = passed ? 'BESTANDEN' : 'WEITER ÜBEN';
+    stamp.classList.toggle('fail', !passed);
+    $('osd-review-list').innerHTML = reviewHtml;
+
+    $('osd-result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   // EVENT WIRING
   function bindEvents() {
     // Bottom tabs & Header Settings gear
@@ -1570,6 +1872,85 @@
     $('learn-new-batch-btn')?.addEventListener('click', () => {
       switchTab('study');
       startStudySession('learn', 'batch2');
+    });
+
+    $('home-osd-btn')?.addEventListener('click', () => {
+      switchTab('osd');
+    });
+
+    // ÖSD B2 Exam Controls
+    document.querySelectorAll('[data-osd-task]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        osdSelectedTask = btn.dataset.osdTask;
+        renderOsdLobby();
+      });
+    });
+    document.querySelectorAll('[data-osd-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        osdStyle = btn.dataset.osdStyle;
+        renderOsdLobby();
+      });
+    });
+    $('osd-tests-list')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-start-osd]');
+      if (btn) startOsdTest(btn.dataset.osdKind, btn.dataset.startOsd);
+    });
+    $('osd-back-btn')?.addEventListener('click', () => renderOsdLobby());
+    $('osd-submit-btn')?.addEventListener('click', gradeOsdTest);
+    $('osd-retry-btn')?.addEventListener('click', () => {
+      if (osdActiveTest) startOsdTest(osdActiveKind, osdActiveTest.id);
+    });
+    $('osd-next-test-btn')?.addEventListener('click', () => {
+      const list = osdActiveKind === 'a3' ? OSD_AUFGABE_3 : OSD_AUFGABE_4;
+      const idx = list.findIndex((t) => t.id === osdActiveTest?.id);
+      const next = list[(idx + 1) % list.length];
+      if (next) startOsdTest(osdActiveKind, next.id);
+    });
+
+    // Track focused input, live counter, Enter-to-next-gap, and hint clicks
+    $('osd-runner')?.addEventListener('focusin', (e) => {
+      if (e.target.classList.contains('osd-gap-input')) {
+        lastFocusedOsdInput = e.target;
+      }
+    });
+    $('osd-runner')?.addEventListener('input', (e) => {
+      if (e.target.classList.contains('osd-gap-input')) {
+        updateOsdFilledCount();
+      }
+    });
+    $('osd-runner')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.classList.contains('osd-gap-input')) {
+        e.preventDefault();
+        const inputs = Array.from(document.querySelectorAll('#osd-runner .osd-gap-input'));
+        const nextIdx = inputs.indexOf(e.target) + 1;
+        if (nextIdx < inputs.length) inputs[nextIdx].focus();
+      }
+    });
+    $('osd-runner')?.addEventListener('click', (e) => {
+      const hintBtn = e.target.closest('[data-osd-hint]');
+      if (hintBtn) showOsdHint(Number(hintBtn.dataset.osdHint));
+    });
+
+    // German special characters (ä ö ü ß) keypad insertion without losing focus
+    $('umlaut-bar')?.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.umlaut-key')) e.preventDefault();
+    });
+    $('umlaut-bar')?.addEventListener('click', (e) => {
+      const key = e.target.closest('.umlaut-key');
+      if (!key) return;
+      const target = lastFocusedOsdInput || document.querySelector('#osd-runner .osd-gap-input:not(:disabled)');
+      if (!target || target.disabled) return;
+      const ch = key.dataset.char;
+      const maxLen = target.maxLength > 0 ? target.maxLength : 30;
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      const nextVal = target.value.slice(0, start) + ch + target.value.slice(end);
+      if (nextVal.length <= maxLen) {
+        target.value = nextVal;
+        target.focus();
+        target.setSelectionRange(start + ch.length, start + ch.length);
+        updateOsdFilledCount();
+      }
     });
 
     $('weak-words-btn').addEventListener('click', () => {
